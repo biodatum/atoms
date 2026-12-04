@@ -260,6 +260,7 @@ html.eingebettet body > *:not(.eingebettet-hinweis){display:none!important}
     <a href="neutralisation.html">Neutralisation<span class="jd" title="Jahrgang 10" aria-hidden="true"><i class="j10"></i></span></a>
     <p class="sidenav-group">Elektrochemie</p>
     <a href="elektrolyse.html">Elektrolyse<span class="jd" title="Jahrgang 9" aria-hidden="true"><i class="j9"></i></span></a>
+    <a href="metallsalz.html">Metalle in Salzlösungen<span class="jd" title="Jahrgang 9" aria-hidden="true"><i class="j9"></i></span></a>
     <p class="sidenav-group">Über die Seiten</p>
     <a href="methoden.html" aria-current="page">Methoden: wie gerechnet wurde</a>
     <a href="quellen.html">Quellen und Danksagung</a>
@@ -393,6 +394,7 @@ html.eingebettet body > *:not(.eingebettet-hinweis){display:none!important}
             <tr><th scope="row"><a href="#s-eis">Eis und Wasser in 3D</a></th><td><span class="kind k-sim">Simulation</span></td><td>Eisgitter nach den Eisregeln, Schnappschuss aus OpenMM (TIP4P-Ew)</td></tr>
             <tr><th scope="row"><a href="#s-gleichungen">Gleichungen ausgleichen</a></th><td><span class="kind k-rule">Regeln</span> <span class="kind k-lit">Messwerte</span></td><td>Atombilanz, kleinste ganze Zahlen (Gauß-Verfahren mit Brüchen), Atommassen, Waage, Kugelbild</td></tr>
             <tr><th scope="row"><a href="#s-energie">Energie der Reaktion</a></th><td><span class="kind k-rule">Regeln</span> <span class="kind k-lit">Messwerte</span></td><td>Energiediagramm als geglättete Kurve, Standard-Reaktionsenthalpien, Bilanz aus mittleren Bindungsenergien</td></tr>
+            <tr><th scope="row"><a href="#s-metallsalz">Metalle in Metallsalzlösungen</a></th><td><span class="kind k-sim">Simulation</span> <span class="kind k-rule">Regeln</span> <span class="kind k-lit">Messwerte</span></td><td>Zufällige Teilchenbewegung, Reaktion nach Vergleich der Standardpotentiale, Elektronenbilanz</td></tr>
             <tr><th scope="row"><a href="#s-elektrolyse">Elektrolyse</a></th><td><span class="kind k-sim">Simulation</span> <span class="kind k-rule">Regeln</span> <span class="kind k-lit">Messwerte</span></td><td>Wärmebewegung und Wanderung der Ionen, Entladung nach Elektronenbilanz, gemeinsamer Schwellenwert für die Spannung</td></tr>
             <tr><th scope="row"><a href="#s-saeuren">Protonenübergang, Ammoniak, Neutralisation</a></th><td><span class="kind k-sim">Simulation</span> <span class="kind k-rule">Regeln</span></td><td>gemeinsame Teilchen-Engine, Protonensprünge nach Regeln</td></tr>
           </tbody>
@@ -639,6 +641,15 @@ html.eingebettet body > *:not(.eingebettet-hinweis){display:none!important}
           <li><b>Diagramm:</b> Die Kurve ist keine Rechnung zum Reaktionsweg, sondern eine glatte Verbindung der Niveaus von Edukten und Produkten (Stufe aus einer Glättungsfunktion) mit einem glockenförmigen Buckel, dessen Spitze Eₐ über dem höheren Niveau liegt. Beim Katalysator wird die Hürde auf 45 % gesetzt; ΔH ändert sich nicht. Die Hürden der sieben Reaktionen sind schematisch, nicht gemessen.</li>
           <li><b>ΔH:</b> Standard-Reaktionsenthalpien in kJ/mol bei 25 °C: Methanverbrennung −890 (Wasser flüssig), Knallgas −286, MgO-Bildung −602, NH₃-Bildung −46, Neutralisation −56, CaCO₃ → CaO + CO₂ +178, Lösen von NH₄NO₃ +26.</li>
           <li><b>Bindungsbilanz:</b> Summe der Bindungsenergien der gelösten Bindungen minus Summe der geknüpften (mittlere Werte in kJ/mol: H–H 436, O=O 498, O–H 463, N≡N 945, N–H 391, C–H 413, C=O in CO₂ 799). Ergebnis für die gezeigten Gleichungen (Gas): −482 (Tabelle −484), −802 (−802), −93 (−92). Die Atome werden je Element der Reihe nach den Produktatomen zugeordnet, die Bewegung ist eine geglättete Linie über den Zustand freier Atome.</li>
+        </ul>
+      </div>
+
+      <div class="page-entry" id="s-metallsalz">
+        <h3><a href="metallsalz.html">Metalle in Metallsalzlösungen</a></h3>
+        <ul>
+          <li><b>Regel:</b> Eine Reaktion läuft, wenn das Standardpotential des Metalls im Streifen kleiner ist als das des Ions in der Lösung. Konzentrationen, Geschwindigkeit, Passivierung und die Reaktion mit Wasser sind nicht abgebildet.</li>
+          <li><b>Teilchen:</b> 12 Metall-Ionen und die passende Zahl Anionen in Zufallsbewegung mit leichter Drift zum Streifen. Berührt ein Ion den Streifen, gehen so viele Oberflächenatome in Lösung, wie für seine Elektronen nötig sind; überzählige Elektronen werden beim nächsten Ion verwendet. Die Gesamtzahlen entsprechen der Redoxgleichung.</li>
+          <li><b>Elektronensicht:</b> Die Höhen sind linear zu den Standardpotentialen, ohne Zahlenachse.</li>
         </ul>
       </div>
 

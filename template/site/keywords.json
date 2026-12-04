@@ -24,5 +24,6 @@
   "protonen.html": ["Säure", "Brønsted", "Protolyse", "Oxonium", "Hydronium", "H₃O⁺", "Salzsäure", "Protonenakzeptor", "Protonendonator", "Grotthuss"],
   "ammoniak.html": ["Ampholyt", "Base", "schwache Base", "Gleichgewicht", "Protolyse", "Ammonium", "Hydroxid", "Basenkonstante"],
   "neutralisation.html": ["Säure-Base", "Salzsäure", "Natronlauge", "Salzbildung", "pH", "Indikator", "Titration", "Dissoziation", "Neutralpunkt"],
+  "metallsalz.html": ["Redox", "Redoxreihe", "Redoxreaktion", "Metallsalzlösung", "Oxidationsmittel", "Reduktionsmittel", "Elektronenübergang", "edle Metalle", "unedle Metalle", "Kupfersulfat", "Silbernitrat", "Teilgleichungen"],
   "elektrolyse.html": ["Redox", "Redoxreaktion", "Elektron", "Oxidation", "Reduktion", "Kathode", "Anode", "Elektroden", "Kupferchlorid", "Zinkbromid", "Ionenwanderung", "Halbgleichungen", "Zersetzung"]
 }

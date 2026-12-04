@@ -159,3 +159,10 @@ Erledigt am 17.10.2026
    f) Nicht enthalten: Polung umkehren, Elektrolyse mit Kupferelektroden, Wasser, Schmelzelektrolyse.
    g) Nächste Seiten aus Punkt 6: a) Salzbildung, c) Redox-Baukasten, d) Galvanische Zelle (Zn–I, Daniell),
       e) Redoxreihe.
+
+13. metallsalz.html (neu, 04.12.2026): Metalle in Metallsalzlösungen (Punkt 6 e)
+   a) Standardpotentiale und Reihe gegen Galvani 9 prüfen.
+   b) Aluminium: Oxidschicht gilt als entfernt; keine Al-Salzlösung, daher Mg/Al auf der Seite nicht
+      entscheidbar (Aufgabe 6). Mit dem Unterricht abgleichen.
+   c) Gold (Au3+) fehlt; auf dem AB Teil 1 kommt es vor.
+   d) Auf Handy und iPad mit dem Finger testen.

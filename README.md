@@ -34,6 +34,7 @@ Anfragen, auch Schriften sind eingebettet.
 | `ammoniak.html` | Ammoniak in Wasser: NH₃ + H₂O (Nahaufnahme mit Rückreaktion), NH₃ in Wasser (Gleichgewicht), viele Teilchen mit Universalindikator | von Hand + Engine |
 | `neutralisation.html` | Neutralisation: HCl trifft NaOH (wenige Teilchen), viele Teilchen mit HCl- und NaOH-Knopf und Universalindikator | von Hand + Engine |
 | `elektrolyse.html` | Elektrolyse von sechs Salzlösungen (CuCl₂, CuBr₂, ZnCl₂, ZnBr₂, ZnI₂, SnCl₂), Spannung einstellen, Ionenwanderung, Entladung, Elektronen im Draht, Teilgleichungen aufstellen, Oxidation/Reduktion zuordnen, Quiz (Jgst. 9, NTG und SG) | von Hand + Tabellenwerte |
+| `metallsalz.html` | Metalle in Metallsalzlösungen: Mg, Al, Zn, Fe, Cu, Ag in fünf Lösungen, Vermutung und Versuchsprotokoll, Elektronensicht (Energiehöhen), Redoxreihe selbst ordnen, Teilgleichungen und Redoxgleichung, Quiz (Jgst. 9, NTG und SG) | von Hand + Tabellenwerte |
 | `methoden.html` | Methoden: wie gerechnet und gezeichnet wurde (Simulationen, Wärmebewegung, Kräfte, Wellenpakete, Quantenchemie, Genauigkeit, Seite für Seite) | von Hand |
 | `quellen.html` | Quellen und Danksagung | von Hand |
 | `impressum.html` | Impressum, Haftungsausschluss, Lizenz, Einbetten | von Hand |
