@@ -15,6 +15,7 @@ Anfragen, auch Schriften sind eingebettet.
 | `ionenbildung.html` | Ionen bilden und entladen: Cl + e⁻ → Cl⁻ und zurück im Energiestufendiagramm, Energie frei oder zugeführt (Photon), Edelgaskonfiguration = zufrieden, Atom = reaktiv (Gesichter); Halogene und Alkalimetalle, Elektronenverteilung; Vorhersage, „Noch ein Elektron?“ | von Hand + Tabellenwerte |
 | `diagramm.html` | Energiestufendiagramm (Baukasten und Test) | von Hand |
 | `pse.html` | Klickbares Periodensystem | von Hand |
+| `eigenschaften.html` | Eigenschaften auftragen: Elemente (H bis Ar) und Stoffe (Hydride, Halogene, Alkane, 1-Alkanole) per Ziehen auf eine freie Zeichenfläche, Achsen frei wählbar | von Hand |
 | `modelle.html` | Atommodelle im Vergleich (Dalton bis Schrödinger, H bis Ar, 2D und 3D) | von Hand |
 | `aggregatzustaende.html` | Aggregatzustände: 2D-Teilchenmodell im Zylinder mit Stempel, Schieberegler für Temperatur (°C) und Druck (bar), erkannter Zustand und Beobachtungstabelle, Geschwindigkeitsfarben | von Hand |
 | `diffusion.html` | Diffusion: blaue und gelbe Lösung im Standzylinder (Stoffebene) und drei Lupen mit Brownscher Teilchenbewegung (Teilchenebene), drei Temperaturen, Zeitraffer | von Hand |
