@@ -242,6 +242,26 @@ Sans 3 (SIL Open Font License 1.1). Die Inhalte werden ohne Gewähr
 bereitgestellt; siehe `impressum.html` (Haftungsausschluss) und
 `datenschutz.html`.
 
+## AR-Prototyp (`ar.html`, nicht verlinkt)
+
+`ar.html` zeigt die Elektronenwolken der neun Stoffe aus `elektronenwolken.html` und die
+Elektronenpaare von H₂O, NH₃ und CH₄ aus `vsepr.html` als 3D-Modell. Die Seite ist drehbar
+und hat einen Knopf „In AR ansehen“ (Android: WebXR oder Scene Viewer, iPhone und iPad:
+AR Quick Look). Sie steht **nicht** im Seitenmenü und nicht auf der Startseite und ist mit
+`noindex` markiert; man erreicht sie nur über den Link, z. B. `ar.html#H2O` oder
+`ar.html#NH3-paare`.
+
+- `ar/*.glb`: die Modelle, erzeugt von `scripts/ar/export_ar.py` aus `wolken-data.js` und
+  `vsepr-data.js` (keine neue Rechnung nötig). Maßstab in AR: 1 Å entspricht 6 cm.
+- `ar/model-viewer.min.js`: `<model-viewer>` 4.4.0 (Google, Apache-2.0, enthält three.js, MIT),
+  lokal eingebunden, damit die Seite nichts von Dritten lädt. Lizenz: `ar/LICENSE-model-viewer.txt`.
+- Neu erzeugen: `python3 scripts/ar/export_ar.py` (braucht numpy, scipy, scikit-image).
+- Die Zahlen unter der Abbildung (Anteil der Elektronen in der Hülle, Dipolmoment, Winkel)
+  stehen in `ar.html` im Skript (`MOLS`) und müssen bei neuen Daten von Hand nachgezogen werden.
+- Vor dem Veröffentlichen: Eintrag in `template/site/nav.html` und Karte in `index.html`,
+  `noindex` entfernen, `datenschutz.html` (AR-Ansicht liefert das Betriebssystem) und
+  `quellen.html` (model-viewer, three.js) ergänzen, mit Handys und iPads testen.
+
 ## Mitmachen
 
 Fehler und Wünsche bitte als Issue melden:
