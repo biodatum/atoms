@@ -8,14 +8,19 @@ Output: ar/<Key>-wolke.glb   atoms + transparent electron cloud, coloured by the
 
 No new quantum chemistry is needed: the grids are the same ones the pages elektronenwolken.html
 and vsepr.html draw. This script only turns them into triangle meshes (marching cubes) and
-writes binary glTF. Needs numpy, scipy and scikit-image.
+writes binary glTF. Needs numpy, scipy, scikit-image and Pillow.
+
+Colours: no vertex colours. Apple's AR Quick Look ignores them (model-viewer builds a USDZ from the scene
+for it), so the models would turn white on iPhone and iPad. Instead the electron cloud carries a small
+colour-ramp texture (potential -> colour, with the transparency in its alpha channel), and atoms, bonds
+and electron pairs are separate meshes with a plain material colour each. Both survive the USDZ export.
 
 Units: glTF uses metres. SCALE = 0.06 m per Ångström, so a water molecule's cloud is about 25 cm
 wide on the desk. The scale is only a display size, not the real size (1 Å = 1e-10 m).
 
 Usage:  python3 scripts/ar/export_ar.py [--out ar] [--only H2O,CH4]
 """
-import argparse, base64, gzip, json, math, os, struct
+import argparse, base64, gzip, io, json, math, os, struct
 import numpy as np
 from scipy.ndimage import map_coordinates, zoom
 from skimage.measure import marching_cubes
@@ -55,6 +60,31 @@ def esp_color(v):
     return ESP_STOPS[i] * (1 - f) + ESP_STOPS[i + 1] * f
 
 
+def srgb_to_linear(c):
+    """glTF colour factors are linear; the hex colours of the pages are sRGB."""
+    return tuple(((v + 0.055) / 1.055) ** 2.4 if v > 0.04045 else v / 12.92 for v in c)
+
+
+RAMP_W = 256
+
+
+def ramp_uv(e):
+    """Potential in [-1, 1] -> u coordinate on the colour-ramp texture (texel centres)."""
+    u = ((np.clip(e, -1, 1) + 1) / 2 * (RAMP_W - 1) + 0.5) / RAMP_W
+    return np.stack([u, np.full_like(u, 0.5)], 1)
+
+
+def ramp_png():
+    """RGBA colour ramp (256 x 4), the same colours as the page; alpha carries the cloud transparency."""
+    from PIL import Image
+    rgb = esp_color(np.linspace(-1, 1, RAMP_W))
+    img = np.zeros((4, RAMP_W, 4), np.uint8)
+    img[:, :, :3] = np.round(rgb * 255)
+    img[:, :, 3] = round(CLOUD_ALPHA * 255)
+    buf = io.BytesIO(); Image.fromarray(img, "RGBA").save(buf, "PNG")
+    return buf.getvalue()
+
+
 # ---------------------------------------------------------------- simple meshes
 
 def uv_sphere(c, r, col, lat=14, lon=22):
@@ -91,17 +121,19 @@ def merge(parts):
 
 
 def atoms_and_bonds(atoms):
-    parts = []
+    """Returns {hex colour: merged mesh}: one mesh per element colour (bond halves in the colour of their atom)."""
+    groups = {}
+    def put(hexcol, part): groups.setdefault(hexcol, []).append(part)
     for i in range(len(atoms)):
         for j in range(i + 1, len(atoms)):
             A, B = np.array(atoms[i][1:]), np.array(atoms[j][1:])
             if np.linalg.norm(A - B) < 1.25 * (COV[atoms[i][0]] + COV[atoms[j][0]]):
-                mid = (A + B) / 2   # each bond in two halves, in the colours of its atoms
-                parts.append(cylinder(A, mid, 0.085, hexrgb(EL[atoms[i][0]][0])))
-                parts.append(cylinder(mid, B, 0.085, hexrgb(EL[atoms[j][0]][0])))
+                mid = (A + B) / 2
+                put(EL[atoms[i][0]][0], cylinder(A, mid, 0.085, (0, 0, 0)))
+                put(EL[atoms[j][0]][0], cylinder(mid, B, 0.085, (0, 0, 0)))
     for el, x, y, z in atoms:
-        parts.append(uv_sphere((x, y, z), EL[el][1], hexrgb(EL[el][0])))
-    return merge(parts)
+        put(EL[el][0], uv_sphere((x, y, z), EL[el][1], (0, 0, 0)))
+    return {h: merge(parts)[:2] + (None, merge(parts)[3]) for h, parts in groups.items()}
 
 
 # ---------------------------------------------------------------- isosurfaces from the grids
@@ -126,7 +158,7 @@ def cloud(m, D):
     # potential at the vertices: trilinear sampling in the original grid
     gi = (pos - np.asarray(m["origin"])) / step
     e = map_coordinates(esp, gi.T, order=1, mode="nearest") / 127.5 - 1
-    return pos, nor, esp_color(e), faces
+    return pos, nor, ramp_uv(e), faces
 
 
 def pair_surface(p):
@@ -136,7 +168,7 @@ def pair_surface(p):
     if v.max() <= level:
         return None
     pos, nor, faces, _, _ = surface(v, p["origin"], p["step"], level)
-    return pos, nor, np.tile(PAIRCOL[p["kind"]], (len(pos), 1)), faces
+    return pos, nor, None, faces
 
 
 # ---------------------------------------------------------------- orientation and glTF writer
@@ -147,54 +179,74 @@ def orientation(m):
 
 
 def to_scene(parts, R, center):
-    """Å -> metres, rotate to the page orientation, put the bottom on y = 0 and centre x and z."""
-    out = []
-    for pos, nor, col, idx in parts:
-        out.append(((pos - center) @ R.T * SCALE, nor @ R.T, col, idx))
+    """parts: list of (pos, nor, uv, tri). Å -> metres, rotate to the page orientation, put the bottom on y = 0
+    and centre x and z. Returns the parts in the same order."""
+    out = [((pos - center) @ R.T * SCALE, nor @ R.T, uv, idx) for pos, nor, uv, idx in parts]
     allp = np.concatenate([p for p, *_ in out])
     shift = np.array([-(allp[:, 0].max() + allp[:, 0].min()) / 2, -allp[:, 1].min(), -(allp[:, 2].max() + allp[:, 2].min()) / 2])
-    return [(p + shift, n, c, i) for p, n, c, i in out]
+    return [(p + shift, n, uv, i) for p, n, uv, i in out]
 
 
-def write_glb(path, meshes):
-    """meshes: list of (name, (pos, nor, col, tri), rgba_factor, alpha_blend). Minimal binary glTF 2.0."""
-    blob = bytearray(); views, accs, prims = [], [], []
+def write_glb(path, prims, texture=None):
+    """prims: list of dicts {name, mesh=(pos, nor, uv|None, tri), rgb (linear), alpha, blend, tex}.
+    Minimal binary glTF 2.0. If texture (PNG bytes) is given, prims with tex=True use it as base colour."""
+    blob = bytearray(); views, accs, mats, meshdefs, nodes = [], [], [], [], []
 
-    def add(data, target, comp, typ, count, mn=None, mx=None, normalized=False):
+    def add(data, target, comp=None, typ=None, count=None, mn=None, mx=None):
         while len(blob) % 4: blob.append(0)
-        views.append({"buffer": 0, "byteOffset": len(blob), "byteLength": len(data), "target": target})
-        blob.extend(data)
+        v = {"buffer": 0, "byteOffset": len(blob), "byteLength": len(data)}
+        if target: v["target"] = target
+        views.append(v); blob.extend(data)
+        if comp is None: return len(views) - 1
         a = {"bufferView": len(views) - 1, "componentType": comp, "count": count, "type": typ}
         if mn is not None: a["min"], a["max"] = mn, mx
-        if normalized: a["normalized"] = True
         accs.append(a); return len(accs) - 1
 
-    mats, nodes, meshdefs = [], [], []
-    for name, (pos, nor, col, tri), factor, blend in meshes:
+    images = textures = samplers = None
+    if texture is not None:
+        iv = add(texture, None)
+        images = [{"bufferView": iv, "mimeType": "image/png"}]
+        samplers = [{"magFilter": 9729, "minFilter": 9729, "wrapS": 33071, "wrapT": 33071}]
+        textures = [{"sampler": 0, "source": 0}]
+
+    for pr in prims:
+        pos, nor, uv, tri = pr["mesh"]
         pos = pos.astype(np.float32); nor = nor.astype(np.float32)
-        rgba = np.concatenate([np.clip(col, 0, 1), np.ones((len(col), 1))], 1)
-        rgba = np.round(rgba * 255).astype(np.uint8)
-        ap = add(pos.tobytes(), 34962, 5126, "VEC3", len(pos), pos.min(0).tolist(), pos.max(0).tolist())
-        an = add(nor.tobytes(), 34962, 5126, "VEC3", len(nor))
-        ac = add(rgba.tobytes(), 34962, 5121, "VEC4", len(rgba), normalized=True)
+        attrs = {"POSITION": add(pos.tobytes(), 34962, 5126, "VEC3", len(pos), pos.min(0).tolist(), pos.max(0).tolist()),
+                 "NORMAL": add(nor.tobytes(), 34962, 5126, "VEC3", len(nor))}
+        if uv is not None:
+            attrs["TEXCOORD_0"] = add(uv.astype(np.float32).tobytes(), 34962, 5126, "VEC2", len(uv))
         ai = add(tri.astype(np.uint32).ravel().tobytes(), 34963, 5125, "SCALAR", tri.size)
-        mat = {"pbrMetallicRoughness": {"baseColorFactor": factor, "metallicFactor": 0.0, "roughnessFactor": 0.45}, "doubleSided": bool(blend)}
-        if blend: mat["alphaMode"] = "BLEND"
+        pbr = {"baseColorFactor": [*pr["rgb"], pr["alpha"]], "metallicFactor": 0.0, "roughnessFactor": 0.45}
+        if pr.get("tex"):
+            pbr["baseColorFactor"] = [1, 1, 1, 1]
+            pbr["baseColorTexture"] = {"index": 0}
+        mat = {"pbrMetallicRoughness": pbr, "name": pr["name"]}
+        if pr["blend"]: mat["alphaMode"] = "BLEND"; mat["doubleSided"] = True
         mats.append(mat)
-        meshdefs.append({"name": name, "primitives": [{"attributes": {"POSITION": ap, "NORMAL": an, "COLOR_0": ac}, "indices": ai, "material": len(mats) - 1}]})
-        nodes.append({"mesh": len(meshdefs) - 1, "name": name})
+        meshdefs.append({"name": pr["name"], "primitives": [{"attributes": attrs, "indices": ai, "material": len(mats) - 1}]})
+        nodes.append({"mesh": len(meshdefs) - 1, "name": pr["name"]})
     gltf = {"asset": {"version": "2.0", "generator": "scripts/ar/export_ar.py"},
             "scene": 0, "scenes": [{"nodes": list(range(len(nodes)))}], "nodes": nodes, "meshes": meshdefs,
             "materials": mats, "accessors": accs, "bufferViews": views, "buffers": [{"byteLength": len(blob)}]}
+    if images: gltf.update(images=images, textures=textures, samplers=samplers)
     js = json.dumps(gltf, separators=(",", ":")).encode()
     js += b" " * (-len(js) % 4)
     while len(blob) % 4: blob.append(0)
+    gltf["buffers"][0]["byteLength"] = len(blob)
+    js = json.dumps(gltf, separators=(",", ":")).encode(); js += b" " * (-len(js) % 4)
     total = 12 + 8 + len(js) + 8 + len(blob)
     with open(path, "wb") as f:
         f.write(struct.pack("<III", 0x46546C67, 2, total))
         f.write(struct.pack("<II", len(js), 0x4E4F534A)); f.write(js)
         f.write(struct.pack("<II", len(blob), 0x004E4942)); f.write(bytes(blob))
     return total
+
+
+def atom_prims(groups, R, c):
+    """One primitive per element colour, transformed together with the other parts of the model."""
+    keys = list(groups)
+    return keys, [groups[k] for k in keys]
 
 
 def main():
@@ -205,30 +257,36 @@ def main():
     os.makedirs(a.out, exist_ok=True)
     only = [k for k in a.only.split(",") if k]
     W, V = load_js("wolken-data.js", "WOLKEN"), load_js("vsepr-data.js", "VSEPR")
-    summary = {}
+    png = ramp_png()
     for m in W["molecules"]:
         if only and m["key"] not in only: continue
         R, c = orientation(m)
-        atoms = atoms_and_bonds(m["atoms"])
+        keys, atom_meshes = atom_prims(atoms_and_bonds(m["atoms"]), R, c)
         cl = cloud(m, W)
-        scene = to_scene([atoms, cl], R, c)
-        size = write_glb(os.path.join(a.out, f"{m['key']}-wolke.glb"),
-                         [("Atome", scene[0], [1, 1, 1, 1], False), ("Elektronenwolke", scene[1], [1, 1, 1, CLOUD_ALPHA], True)])
-        summary[m["key"] + "-wolke"] = size
+        scene = to_scene(atom_meshes + [cl], R, c)
+        prims = [{"name": f"Atome {h}", "mesh": scene[i], "rgb": srgb_to_linear(hexrgb(h)), "alpha": 1.0, "blend": False} for i, h in enumerate(keys)]
+        prims.append({"name": "Elektronenwolke", "mesh": scene[-1], "rgb": (1, 1, 1), "alpha": 1.0, "blend": True, "tex": True})
+        size = write_glb(os.path.join(a.out, f"{m['key']}-wolke.glb"), prims, texture=png)
         print(f"{m['key']:4s} Wolke  {size / 1024:7.0f} kB  {len(cl[3])} Dreiecke")
     for m in V["molecules"]:
         if only and m["key"] not in only: continue
         wm = next(x for x in W["molecules"] if x["key"] == m["key"])
         R, c = orientation(wm)
-        atoms = atoms_and_bonds(wm["atoms"])
-        lobes = [s for s in (pair_surface(p) for p in m["pairs"]) if s is not None]
-        scene = to_scene([atoms] + lobes, R, c)
-        meshes = [("Atome", scene[0], [1, 1, 1, 1], False)]
-        # one mesh for all bond pairs, one for all lone pairs (two colours, same material)
-        lobe_meshes = merge([(p, n, col, f) for (p, n, col, f) in scene[1:]])
-        meshes.append(("Elektronenpaare", lobe_meshes, [1, 1, 1, PAIR_ALPHA], True))
-        size = write_glb(os.path.join(a.out, f"{m['key']}-paare.glb"), meshes)
-        print(f"{m['key']:4s} Paare   {size / 1024:7.0f} kB  {len(lobes)} Keulen")
+        keys, atom_meshes = atom_prims(atoms_and_bonds(wm["atoms"]), R, c)
+        lobes = {"bond": [], "lone": []}
+        for p in m["pairs"]:
+            sfc = pair_surface(p)
+            if sfc is not None: lobes[p["kind"]].append(sfc)
+        kinds = [k for k in ("bond", "lone") if lobes[k]]
+        merged = [merge([(pp, nn, np.zeros((len(pp), 3)), ff) for pp, nn, _, ff in lobes[k]]) for k in kinds]
+        merged = [(pp, nn, None, ff) for pp, nn, _, ff in merged]
+        scene = to_scene(atom_meshes + merged, R, c)
+        prims = [{"name": f"Atome {h}", "mesh": scene[i], "rgb": srgb_to_linear(hexrgb(h)), "alpha": 1.0, "blend": False} for i, h in enumerate(keys)]
+        for j, k in enumerate(kinds):
+            prims.append({"name": "Elektronenpaare " + ("Bindung" if k == "bond" else "frei"), "mesh": scene[len(keys) + j],
+                          "rgb": srgb_to_linear(PAIRCOL[k]), "alpha": PAIR_ALPHA, "blend": True})
+        size = write_glb(os.path.join(a.out, f"{m['key']}-paare.glb"), prims)
+        print(f"{m['key']:4s} Paare   {size / 1024:7.0f} kB  {sum(len(v) for v in lobes.values())} Keulen")
 
 
 if __name__ == "__main__":

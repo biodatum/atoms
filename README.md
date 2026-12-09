@@ -244,6 +244,9 @@ bereitgestellt; siehe `impressum.html` (Haftungsausschluss) und
 
 ## AR-Prototyp (`ar.html`, nicht verlinkt)
 
+
+**Farben in AR Quick Look (iPhone/iPad):** Die GLB-Dateien enthalten bewusst keine Vertex-Farben (`COLOR_0`). Beim Tippen auf „In AR ansehen“ baut model-viewer daraus ein USDZ, und dabei gehen Vertex-Farben verloren (Modell wird weiß). Stattdessen: Atome/Bindungen und Elektronenpaare sind getrennte Meshes mit Materialfarbe, die Elektronenwolke trägt eine kleine Farbrampen-Textur (ESP → Farbe, Transparenz im Alpha-Kanal). Das Drehen in Quick Look steuert iPadOS selbst (nicht änderbar).
+
 `ar.html` zeigt die Elektronenwolken der neun Stoffe aus `elektronenwolken.html` und die
 Elektronenpaare von H₂O, NH₃ und CH₄ aus `vsepr.html` als 3D-Modell. Die Seite ist drehbar
 und hat einen Knopf „In AR ansehen“ (Android: WebXR oder Scene Viewer, iPhone und iPad:
