@@ -41,7 +41,10 @@ h3{font-size:1rem;margin:20px 0 8px}
 p{margin:0 0 10px}
 .lab{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px;align-items:start;margin-top:14px}
 .stagewrap{background:var(--stage);border-radius:10px;overflow:hidden;position:relative}
-.vwrap{position:relative}
+.vwrap{position:relative;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.vwrap:active{cursor:grabbing}
+.vwrap:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+.resetbtn{font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 14px;min-height:44px;cursor:pointer}
 .gizmo{position:absolute;left:6px;bottom:6px;width:104px;height:104px;pointer-events:none}
 model-viewer{display:block;width:100%;height:min(62vh,470px);background:var(--stage);--poster-color:transparent}
 .readout{font-size:.9rem;color:var(--stage-fg);padding:8px 12px;border-top:1px solid #1b2338;min-height:2.6em}
@@ -269,8 +272,8 @@ html.eingebettet body > *:not(.eingebettet-hinweis){display:none!important}
   <main>
     <div class="lab">
       <div class="stagewrap">
-        <div class="vwrap"><model-viewer id="mv" camera-controls touch-action="none" interaction-prompt="none" shadow-intensity="0"
-          environment-image="neutral" exposure="1.1" tone-mapping="commerce" camera-orbit="28deg 72deg auto"
+        <div class="vwrap" id="vwrap" tabindex="0" role="application" aria-label="3D-Ansicht. Pfeiltasten drehen, Plus und Minus zoomen."><model-viewer id="mv" touch-action="none" interaction-prompt="none" shadow-intensity="0"
+          environment-image="neutral" exposure="1.1" tone-mapping="commerce" camera-orbit="0deg 90deg auto" disable-zoom
           ar ar-modes="webxr scene-viewer quick-look" ar-scale="auto" ar-placement="floor" alt="3D-Modell eines Moleküls">
           <button slot="ar-button" class="arbtn" id="arbtn" type="button">In AR ansehen</button>
         </model-viewer>
@@ -288,6 +291,11 @@ html.eingebettet body > *:not(.eingebettet-hinweis){display:none!important}
             <button type="button" role="radio" id="m-wolke" data-mode="wolke">Elektronenwolke</button>
             <button type="button" role="radio" id="m-paare" data-mode="paare">Elektronenpaare</button>
           </div>
+        </section>
+        <section>
+          <h3>Ansicht</h3>
+          <button type="button" class="resetbtn" id="resetbtn">Zurücksetzen</button>
+          <p class="note" style="margin-top:8px">Ziehen dreht in alle Richtungen. Mit zwei Fingern zoomen und verdrehen. Maus: Umschalt + Ziehen verdreht, Mausrad zoomt.</p>
         </section>
         <section class="legend" id="legend-wolke">
           <h3>Farbe der Wolke</h3>
@@ -342,6 +350,7 @@ function describe(){
   return mol.n + " (" + mol.f + "): " + mol.bond + " Bindungspaare + " + mol.lone + " freie Paare, Winkel " + de(mol.ang) + "°.";
 }
 function render(){
+  if (mol.key !== lastKey){ lastKey = mol.key; Q = Q0; zoom = 1; }
   if (mode === "paare" && !mol.bond) mode = "wolke";
   mv.src = "ar/" + mol.key + "-" + (mode === "wolke" ? "wolke" : "paare") + ".glb";
   mv.alt = "3D-Modell " + mol.n + (mode === "wolke" ? ", Elektronenwolke" : ", Elektronenpaare");
@@ -365,6 +374,72 @@ function fromHash(){ const h = decodeURIComponent(location.hash.slice(1)).split(
 fromHash();
 window.addEventListener("hashchange", () => { fromHash(); render(); });
 
+// ---- freie Drehung (Trackball) mit Quaternion; die Kamera bleibt fest, das Modell dreht sich
+const CENTER = {"CH4-paare": [0.0, 0.08722, 0.0], "CH4-wolke": [0.0, 0.12649, 0.0], "CO2-wolke": [0.0, 0.09796, 0.0], "Cl2-wolke": [0.0, 0.11591, 0.0], "H2-wolke": [0.0, 0.08355, 0.0], "H2O-paare": [0.0, 0.06108, 0.0], "H2O-wolke": [0.0, 0.10078, 0.0], "HCl-wolke": [0.0, 0.11704, 0.0], "N2-wolke": [0.0, 0.10046, 0.0], "NH3-paare": [0.0, 0.07918, 0.0], "NH3-wolke": [0.0, 0.11293, 0.0], "O2-wolke": [0.0, 0.09518, 0.0]};   // Mittelpunkt jedes Modells in Metern (Drehpunkt von model-viewer ist der Ursprung am Boden)
+const D2R = Math.PI / 180;
+const qAxis = (ax, a) => { const n = Math.hypot(ax[0], ax[1], ax[2]) || 1, s = Math.sin(a / 2) / n; return [ax[0] * s, ax[1] * s, ax[2] * s, Math.cos(a / 2)]; };
+const qMul = (a, b) => [a[3]*b[0] + a[0]*b[3] + a[1]*b[2] - a[2]*b[1], a[3]*b[1] - a[0]*b[2] + a[1]*b[3] + a[2]*b[0],
+                        a[3]*b[2] + a[0]*b[1] - a[1]*b[0] + a[2]*b[3], a[3]*b[3] - a[0]*b[0] - a[1]*b[1] - a[2]*b[2]];
+const qNorm = q => { const n = Math.hypot(q[0], q[1], q[2], q[3]); return q.map(v => v / n); };
+function qMat(q){ const [x, y, z, w] = q;   // Drehmatrix zeilenweise
+  return [1 - 2*(y*y + z*z), 2*(x*y - z*w), 2*(x*z + y*w), 2*(x*y + z*w), 1 - 2*(x*x + z*z), 2*(y*z - x*w), 2*(x*z - y*w), 2*(y*z + x*w), 1 - 2*(x*x + y*y)]; }
+const Q0 = qMul(qAxis([1, 0, 0], 18 * D2R), qAxis([0, 1, 0], -28 * D2R));   // Startansicht: leicht von oben und von der Seite
+let Q = Q0, zoom = 1, r0 = null, lastKey = null;
+function applyOrient(){   // model-viewer: orientation = "roll pitch yaw", Euler-Reihenfolge YXZ
+  const m = qMat(Q);
+  const x = Math.asin(-Math.max(-1, Math.min(1, m[5])));
+  const near = Math.abs(m[5]) >= 0.9999999;
+  const y = near ? Math.atan2(-m[6], m[0]) : Math.atan2(m[2], m[8]);
+  const z = near ? 0 : Math.atan2(m[3], m[4]);
+  mv.orientation = [z, x, y].map(a => (a / D2R).toFixed(3) + "deg").join(" ");
+  // model-viewer dreht um den Ursprung (Boden des Modells). Die Kamera zielt deshalb auf den gedrehten Mittelpunkt.
+  const cc = CENTER[mol.key + "-" + (mode === "wolke" ? "wolke" : "paare")] || [0, 0, 0];
+  const t = [m[0]*cc[0] + m[1]*cc[1] + m[2]*cc[2], m[3]*cc[0] + m[4]*cc[1] + m[5]*cc[2], m[6]*cc[0] + m[7]*cc[1] + m[8]*cc[2]];
+  mv.cameraTarget = t.map(v => v.toFixed(5) + "m").join(" ");
+  scheduleAxes(); scheduleRedraw();
+}
+// model-viewer 4.4.0 wirft beim Ändern von "orientation" außerhalb von AR einen Fehler, bevor es das Neuzeichnen anfordert
+// (ar-renderer: presentedScene ist null). Das Modell dreht sich trotzdem; wir fordern das Neuzeichnen selbst an.
+let redrawPending = false;
+function scheduleRedraw(){ if (!redrawPending){ redrawPending = true; requestAnimationFrame(() => { redrawPending = false; mv.jumpCameraToGoal(); }); } }
+const knownBug = m => /reading 'add'/.test(String(m || ""));
+window.addEventListener("error", e => { if (knownBug(e.message)) e.preventDefault(); });
+window.addEventListener("unhandledrejection", e => { if (knownBug(e.reason && e.reason.message)) e.preventDefault(); });
+function applyZoom(){ if (r0){ mv.cameraOrbit = "0deg 90deg " + (r0 / zoom).toFixed(5) + "m"; mv.jumpCameraToGoal(); } }
+const setZoom = z => { zoom = Math.min(4, Math.max(0.5, z)); applyZoom(); };
+const rotate = (axis, a) => { Q = qNorm(qMul(qAxis(axis, a), Q)); applyOrient(); };
+function resetView(){ Q = Q0; zoom = 1; applyOrient(); applyZoom(); }
+$("resetbtn").addEventListener("click", resetView);
+{
+  const vw = $("vwrap"), P = new Map(); let prevAng = 0, prevDist = 1;
+  const pair = () => { const [a, b] = [...P.values()]; return [Math.hypot(b[0] - a[0], b[1] - a[1]), Math.atan2(b[1] - a[1], b[0] - a[0])]; };
+  vw.addEventListener("pointerdown", e => {
+    if (P.size >= 2) P.clear();   // übrig gebliebene Finger verwerfen (z. B. nach einem verpassten pointerup)
+    try { vw.setPointerCapture(e.pointerId); } catch (err) {}
+    P.set(e.pointerId, [e.clientX, e.clientY]); if (P.size === 2) [prevDist, prevAng] = pair(); });
+  vw.addEventListener("pointermove", e => {
+    if (!P.has(e.pointerId)) return;
+    const [x0, y0] = P.get(e.pointerId); P.set(e.pointerId, [e.clientX, e.clientY]);
+    if (P.size === 1){
+      const dx = e.clientX - x0, dy = e.clientY - y0;
+      if (e.shiftKey && e.pointerType === "mouse") rotate([0, 0, 1], -dx * 0.012);          // Umschalt + Ziehen: um die Blickachse
+      else if (dx || dy) rotate([dy, dx, 0], Math.hypot(dx, dy) * 0.012);                  // Ziehen: um die Achse senkrecht zur Wischrichtung
+    } else if (P.size === 2){
+      const [d, a] = pair(); let da = a - prevAng; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
+      rotate([0, 0, 1], -da); setZoom(zoom * d / (prevDist || 1)); prevDist = d; prevAng = a;   // zwei Finger: verdrehen und zoomen
+    }
+  });
+  for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) vw.addEventListener(ev, e => { P.delete(e.pointerId); if (P.size === 2) [prevDist, prevAng] = pair(); });
+  vw.addEventListener("wheel", e => { e.preventDefault(); setZoom(zoom * Math.exp(-e.deltaY * 0.0015)); }, {passive: false});
+  vw.addEventListener("keydown", e => {
+    const k = {ArrowLeft: [[0, -1, 0]], ArrowRight: [[0, 1, 0]], ArrowUp: [[-1, 0, 0]], ArrowDown: [[1, 0, 0]]}[e.key];
+    if (k){ e.preventDefault(); rotate(k[0], 8 * D2R); }
+    else if (e.key === "+" || e.key === "="){ e.preventDefault(); setZoom(zoom * 1.15); }
+    else if (e.key === "-"){ e.preventDefault(); setZoom(zoom / 1.15); }
+    else if (e.key === "0"){ e.preventDefault(); resetView(); }
+  });
+}
+
 const gz = $("gizmo"), gctx = gz.getContext("2d");
 let gpending = false;
 function drawAxes(){   // Achsenkreuz wie auf elektronenwolken.html und vsepr.html, aus der Kameraperspektive berechnet
@@ -372,13 +447,9 @@ function drawAxes(){   // Achsenkreuz wie auf elektronenwolken.html und vsepr.ht
   const dpr = window.devicePixelRatio || 1, S = 104, cx = 46, cy = S - 46, L = 34;
   if (gz.width !== Math.round(S * dpr)){ gz.width = gz.height = Math.round(S * dpr); }
   gctx.setTransform(dpr, 0, 0, dpr, 0, 0); gctx.clearRect(0, 0, S, S);
-  const o = mv.getCameraOrbit(), th = o.theta, ph = o.phi;
-  const c = [Math.sin(ph) * Math.sin(th), Math.cos(ph), Math.sin(ph) * Math.cos(th)];   // Blick vom Modell zur Kamera
-  const r = [Math.cos(th), 0, -Math.sin(th)];                                          // Bildschirm rechts
-  const u = [c[1] * r[2] - c[2] * r[1], c[2] * r[0] - c[0] * r[2], c[0] * r[1] - c[1] * r[0]];   // Bildschirm oben
-  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const M = qMat(Q);   // Richtung der Rechenachsen im Bild: Modell-Drehung angewendet auf x, y, z
   const ax = [["x", "#ff6b6b"], ["y", "#5fd38d"], ["z", "#6ea8ff"]].map(([name, col], i) =>
-    ({name, col, x: dot(mol.ax[i], r), y: -dot(mol.ax[i], u), z: dot(mol.ax[i], c)}));
+    ({name, col, x: M[0]*mol.ax[i][0]+M[1]*mol.ax[i][1]+M[2]*mol.ax[i][2], y: -(M[3]*mol.ax[i][0]+M[4]*mol.ax[i][1]+M[5]*mol.ax[i][2]), z: M[6]*mol.ax[i][0]+M[7]*mol.ax[i][1]+M[8]*mol.ax[i][2]}));
   ax.sort((a, b) => a.z - b.z);   // hintere Achsen zuerst
   gctx.lineCap = "round"; gctx.textAlign = "center"; gctx.textBaseline = "middle";
   gctx.font = "700 15px " + getComputedStyle(document.body).fontFamily;
@@ -394,8 +465,10 @@ function drawAxes(){   // Achsenkreuz wie auf elektronenwolken.html und vsepr.ht
   gctx.globalAlpha = 1; gctx.fillStyle = "#c9d3ea"; gctx.beginPath(); gctx.arc(cx, cy, 2.5, 0, 2 * Math.PI); gctx.fill();
 }
 const scheduleAxes = () => { if (!gpending){ gpending = true; requestAnimationFrame(drawAxes); } };
-mv.addEventListener("camera-change", scheduleAxes);
-mv.addEventListener("load", () => { scheduleAxes(); $("arnote").hidden = mv.canActivateAR; $("arbtn").hidden = !mv.canActivateAR; });
+mv.addEventListener("load", () => {
+  mv.cameraOrbit = "0deg 90deg auto"; mv.jumpCameraToGoal(); r0 = mv.getCameraOrbit().radius;
+  mv.minCameraOrbit = "auto auto " + (r0 * 0.2).toFixed(5) + "m"; mv.maxCameraOrbit = "auto auto " + (r0 * 4).toFixed(5) + "m";
+  applyZoom(); applyOrient(); $("arnote").hidden = mv.canActivateAR; $("arbtn").hidden = !mv.canActivateAR; });
 render();
 })();
 </script>

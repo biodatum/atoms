@@ -255,6 +255,12 @@ AR Quick Look). Sie steht **nicht** im Seitenmenü und nicht auf der Startseite 
   `vsepr-data.js` (keine neue Rechnung nötig). Maßstab in AR: 1 Å entspricht 6 cm.
 - `ar/model-viewer.min.js`: `<model-viewer>` 4.4.0 (Google, Apache-2.0, enthält three.js, MIT),
   lokal eingebunden, damit die Seite nichts von Dritten lädt. Lizenz: `ar/LICENSE-model-viewer.txt`.
+- Drehen: `ar.html` hat einen eigenen Trackball (Quaternion). Die Kamera steht fest, das Modell dreht
+  sich über das Attribut `orientation`; die Kamera zielt dabei auf den gedrehten Mittelpunkt (`CENTER`
+  im Skript, in Metern), weil model-viewer um den Ursprung am Boden des Modells dreht. model-viewer 4.4.0
+  wirft beim Ändern von `orientation` außerhalb von AR einen Fehler (ar-renderer, `presentedScene` ist
+  null) und zeichnet danach nicht neu; `ar.html` fordert das Neuzeichnen selbst an und unterdrückt genau
+  diesen Fehler. Nach einem Update von model-viewer prüfen, ob das noch nötig ist.
 - Neu erzeugen: `python3 scripts/ar/export_ar.py` (braucht numpy, scipy, scikit-image).
 - Die Zahlen unter der Abbildung (Anteil der Elektronen in der Hülle, Dipolmoment, Winkel)
   stehen in `ar.html` im Skript (`MOLS`) und müssen bei neuen Daten von Hand nachgezogen werden.
