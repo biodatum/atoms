@@ -41,6 +41,8 @@ h3{font-size:1rem;margin:20px 0 8px}
 p{margin:0 0 10px}
 .lab{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px;align-items:start;margin-top:14px}
 .stagewrap{background:var(--stage);border-radius:10px;overflow:hidden;position:relative}
+.vwrap{position:relative}
+.gizmo{position:absolute;left:6px;bottom:6px;width:104px;height:104px;pointer-events:none}
 model-viewer{display:block;width:100%;height:min(62vh,470px);background:var(--stage);--poster-color:transparent}
 .readout{font-size:.9rem;color:var(--stage-fg);padding:8px 12px;border-top:1px solid #1b2338;min-height:2.6em}
 .arbtn{position:absolute;right:12px;bottom:12px;font:inherit;font-weight:600;font-size:1rem;color:var(--accent-fg);background:var(--accent);border:0;border-radius:10px;padding:11px 18px;min-height:44px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4)}
@@ -267,11 +269,12 @@ html.eingebettet body > *:not(.eingebettet-hinweis){display:none!important}
   <main>
     <div class="lab">
       <div class="stagewrap">
-        <model-viewer id="mv" camera-controls touch-action="none" interaction-prompt="none" shadow-intensity="0"
+        <div class="vwrap"><model-viewer id="mv" camera-controls touch-action="none" interaction-prompt="none" shadow-intensity="0"
           environment-image="neutral" exposure="1.1" tone-mapping="commerce" camera-orbit="28deg 72deg auto"
           ar ar-modes="webxr scene-viewer quick-look" ar-scale="auto" ar-placement="floor" alt="3D-Modell eines Moleküls">
           <button slot="ar-button" class="arbtn" id="arbtn" type="button">In AR ansehen</button>
         </model-viewer>
+          <canvas id="gizmo" class="gizmo" width="104" height="104" aria-hidden="true"></canvas></div>
         <div class="readout" id="readout" aria-live="polite"></div>
       </div>
       <div class="panel">
@@ -296,6 +299,7 @@ html.eingebettet body > *:not(.eingebettet-hinweis){display:none!important}
           <div><span class="sw" style="background:#6ea8ff"></span>Elektronenpaar einer Bindung</div>
           <div><span class="sw" style="background:#ff7eb6"></span>freies Elektronenpaar</div>
         </section>
+        <p class="note">Achsenkreuz unten links: x rot, y grün, z blau. Es zeigt die Koordinatenachsen der Rechnung und dreht sich mit dem Modell.</p>
         <p class="note" id="arnote" hidden>AR ist auf diesem Gerät nicht verfügbar. Drehen und Zoomen mit den Fingern geht trotzdem. AR gibt es mit Chrome auf Android und mit Safari auf iPhone und iPad.</p>
       </div>
     </div>
@@ -326,7 +330,7 @@ html.eingebettet body > *:not(.eingebettet-hinweis){display:none!important}
 <script>
 (() => {
 "use strict";
-const MOLS = [{"key": "H2O", "f": "H₂O", "n": "Wasser", "dip": 1.85, "pct": 98.9, "bond": 2, "lone": 2, "ang": 104.3}, {"key": "NH3", "f": "NH₃", "n": "Ammoniak", "dip": 1.47, "pct": 98.5, "bond": 3, "lone": 1, "ang": 107.0}, {"key": "CH4", "f": "CH₄", "n": "Methan", "dip": 0.0, "pct": 98.0, "bond": 4, "lone": 0, "ang": 109.5}, {"key": "CO2", "f": "CO₂", "n": "Kohlenstoffdioxid", "dip": 0.0, "pct": 99.3}, {"key": "HCl", "f": "HCl", "n": "Chlorwasserstoff", "dip": 1.08, "pct": 98.9}, {"key": "H2", "f": "H₂", "n": "Wasserstoff", "dip": 0.0, "pct": 94.2}, {"key": "Cl2", "f": "Cl₂", "n": "Chlor", "dip": 0.0, "pct": 99.2}, {"key": "N2", "f": "N₂", "n": "Stickstoff", "dip": 0.0, "pct": 98.9}, {"key": "O2", "f": "O₂", "n": "Sauerstoff", "dip": 0.0, "pct": 99.2}];
+const MOLS = [{"key": "H2O", "f": "H₂O", "n": "Wasser", "dip": 1.85, "pct": 98.9, "bond": 2, "lone": 2, "ang": 104.3, "ax": [[1.0, 0.0, -0.0], [0.0, 0.0, -1.0], [0.0, 1.0, -0.0]]}, {"key": "NH3", "f": "NH₃", "n": "Ammoniak", "dip": 1.47, "pct": 98.5, "bond": 3, "lone": 1, "ang": 107.0, "ax": [[0.0, -1.0, -0.0001], [0.0, 0.0001, -1.0], [1.0, 0.0, -0.0]]}, {"key": "CH4", "f": "CH₄", "n": "Methan", "dip": 0.0, "pct": 98.0, "bond": 4, "lone": 0, "ang": 109.5, "ax": [[0.0, 0.0, -1.0], [0.0, 1.0, -0.0], [1.0, 0.0, -0.0]]}, {"key": "CO2", "f": "CO₂", "n": "Kohlenstoffdioxid", "dip": 0.0, "pct": 99.3, "ax": [[0.0, 0.0, -1.0], [0.0, 1.0, -0.0], [1.0, 0.0, -0.0]]}, {"key": "HCl", "f": "HCl", "n": "Chlorwasserstoff", "dip": 1.08, "pct": 98.9, "ax": [[0.0, 0.0, -1.0], [0.0, 1.0, -0.0], [1.0, 0.0, -0.0]]}, {"key": "H2", "f": "H₂", "n": "Wasserstoff", "dip": 0.0, "pct": 94.2, "ax": [[0.0, 0.0, -1.0], [0.0, 1.0, -0.0], [1.0, 0.0, -0.0]]}, {"key": "Cl2", "f": "Cl₂", "n": "Chlor", "dip": 0.0, "pct": 99.2, "ax": [[0.0, 0.0, -1.0], [0.0, 1.0, -0.0], [1.0, 0.0, -0.0]]}, {"key": "N2", "f": "N₂", "n": "Stickstoff", "dip": 0.0, "pct": 98.9, "ax": [[0.0, 0.0, -1.0], [0.0, 1.0, -0.0], [1.0, 0.0, -0.0]]}, {"key": "O2", "f": "O₂", "n": "Sauerstoff", "dip": 0.0, "pct": 99.2, "ax": [[0.0, 0.0, -1.0], [0.0, 1.0, -0.0], [1.0, 0.0, -0.0]]}];
 const $ = id => document.getElementById(id);
 const mv = $("mv"), grid = $("molgrid"), readout = $("readout");
 const de = (x, d = 1) => x.toLocaleString("de-DE", {minimumFractionDigits: d, maximumFractionDigits: d});
@@ -360,7 +364,38 @@ document.querySelectorAll("[data-mode]").forEach(b => b.addEventListener("click"
 function fromHash(){ const h = decodeURIComponent(location.hash.slice(1)).split("-"); const m = MOLS.find(x => x.key === h[0]); if (m){ mol = m; mode = h[1] === "paare" ? "paare" : "wolke"; } }
 fromHash();
 window.addEventListener("hashchange", () => { fromHash(); render(); });
-mv.addEventListener("load", () => { $("arnote").hidden = mv.canActivateAR; $("arbtn").hidden = !mv.canActivateAR; });
+
+const gz = $("gizmo"), gctx = gz.getContext("2d");
+let gpending = false;
+function drawAxes(){   // Achsenkreuz wie auf elektronenwolken.html und vsepr.html, aus der Kameraperspektive berechnet
+  gpending = false;
+  const dpr = window.devicePixelRatio || 1, S = 104, cx = 46, cy = S - 46, L = 34;
+  if (gz.width !== Math.round(S * dpr)){ gz.width = gz.height = Math.round(S * dpr); }
+  gctx.setTransform(dpr, 0, 0, dpr, 0, 0); gctx.clearRect(0, 0, S, S);
+  const o = mv.getCameraOrbit(), th = o.theta, ph = o.phi;
+  const c = [Math.sin(ph) * Math.sin(th), Math.cos(ph), Math.sin(ph) * Math.cos(th)];   // Blick vom Modell zur Kamera
+  const r = [Math.cos(th), 0, -Math.sin(th)];                                          // Bildschirm rechts
+  const u = [c[1] * r[2] - c[2] * r[1], c[2] * r[0] - c[0] * r[2], c[0] * r[1] - c[1] * r[0]];   // Bildschirm oben
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const ax = [["x", "#ff6b6b"], ["y", "#5fd38d"], ["z", "#6ea8ff"]].map(([name, col], i) =>
+    ({name, col, x: dot(mol.ax[i], r), y: -dot(mol.ax[i], u), z: dot(mol.ax[i], c)}));
+  ax.sort((a, b) => a.z - b.z);   // hintere Achsen zuerst
+  gctx.lineCap = "round"; gctx.textAlign = "center"; gctx.textBaseline = "middle";
+  gctx.font = "700 15px " + getComputedStyle(document.body).fontFamily;
+  for (const a of ax){
+    const ex = cx + a.x * L, ey = cy + a.y * L, len = Math.hypot(a.x, a.y);
+    gctx.globalAlpha = a.z < -0.2 ? 0.55 : 1;
+    gctx.strokeStyle = gctx.fillStyle = a.col; gctx.lineWidth = 2.5;
+    gctx.beginPath(); gctx.moveTo(cx, cy); gctx.lineTo(ex, ey); gctx.stroke();
+    if (len > 0.15){ const ux = a.x / len, uy = a.y / len; gctx.beginPath(); gctx.moveTo(ex, ey);
+      gctx.lineTo(ex - ux * 8 - uy * 4, ey - uy * 8 + ux * 4); gctx.lineTo(ex - ux * 8 + uy * 4, ey - uy * 8 - ux * 4); gctx.closePath(); gctx.fill(); }
+    gctx.fillText(a.name, cx + a.x * (L + 12), cy + a.y * (L + 12));
+  }
+  gctx.globalAlpha = 1; gctx.fillStyle = "#c9d3ea"; gctx.beginPath(); gctx.arc(cx, cy, 2.5, 0, 2 * Math.PI); gctx.fill();
+}
+const scheduleAxes = () => { if (!gpending){ gpending = true; requestAnimationFrame(drawAxes); } };
+mv.addEventListener("camera-change", scheduleAxes);
+mv.addEventListener("load", () => { scheduleAxes(); $("arnote").hidden = mv.canActivateAR; $("arbtn").hidden = !mv.canActivateAR; });
 render();
 })();
 </script>
